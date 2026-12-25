@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # First-time server setup (Ubuntu/Debian with Nginx). Safe to run again.
 # It adds its own user, service and Nginx site; other sites are not changed.
-#   sudo bash /opt/billcraft/deploy/setup.sh
+#   sudo bash /var/www/invoicebill-jiyalal/deploy/setup.sh
 set -euo pipefail
-APP=/opt/billcraft
+APP=$(cd "$(dirname "$0")/.." && pwd)   # the folder this repository was cloned into
 DATA=/var/lib/billcraft
 DOMAIN=${DOMAIN:-accounts.jiyalalsuraksha.com}
 PORT=${PORT:-4310}

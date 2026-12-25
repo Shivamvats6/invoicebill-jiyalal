@@ -37,4 +37,4 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id "root@$SSH_HOST" 'bash /opt/billcraft/deploy/update.sh'
+          ssh -i ~/.ssh/id "root@$SSH_HOST" 'bash /var/www/invoicebill-jiyalal/deploy/update.sh'

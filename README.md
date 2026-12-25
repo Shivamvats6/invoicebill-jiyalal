@@ -20,8 +20,8 @@ under the repository's Settings -> Deploy keys, and clone `git@github.com:Shivam
 DNS: an A record for the domain must point to the server.
 
     ssh root@SERVER_IP
-    git clone https://github.com/Shivamvats6/invoicebill-jiyalal.git /opt/billcraft
-    bash /opt/billcraft/deploy/setup.sh
+    git clone https://github.com/Shivamvats6/invoicebill-jiyalal.git /var/www/invoicebill-jiyalal
+    bash /var/www/invoicebill-jiyalal/deploy/setup.sh
     certbot --nginx -d accounts.jiyalalsuraksha.com --redirect
 
 ### Copy the data from your PC (optional)
@@ -32,15 +32,16 @@ Stop the app on your PC first. From the project folder on the PC:
 On the server:
 
     systemctl stop billcraft
+    rm -f /var/lib/billcraft/billcraft.db*
     cp /root/billcraft-data/billcraft.db* /var/lib/billcraft/
     chown -R billcraft:billcraft /var/lib/billcraft
-    cd /opt/billcraft && runuser -u billcraft -- /opt/billcraft-node/bin/node --env-file=.env scripts/set-admin.js --only
+    cd /var/www/invoicebill-jiyalal && runuser -u billcraft -- /opt/billcraft-node/bin/node --env-file=.env scripts/set-admin.js --only
     systemctl start billcraft
 
 `--only` removes all other logins that came with the copied database. Business data is kept.
 
 ## Updates
-    bash /opt/billcraft/deploy/update.sh
+    bash /var/www/invoicebill-jiyalal/deploy/update.sh
 
 ## Auto deploy with GitHub Actions
 Every push builds the app. To also deploy, add in the repository settings -> Secrets and variables -> Actions:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Pull the latest code, rebuild and restart:  sudo bash /opt/billcraft/deploy/update.sh
+# Pull the latest code, rebuild and restart:  sudo bash /var/www/invoicebill-jiyalal/deploy/update.sh
 set -euo pipefail
-cd /opt/billcraft
+cd "$(dirname "$0")/.."
 export PATH=/opt/billcraft-node/bin:$PATH
 runuser -u billcraft -- node --env-file=.env scripts/backup.js
 git pull --ff-only
