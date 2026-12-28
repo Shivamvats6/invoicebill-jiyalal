@@ -195,9 +195,10 @@ export function DocView({ type }) {
       <Form value={{ amount: doc.balance }} fields={[['amount', 'Refund amount', 'number', null, true]]} onSubmit={async v => { await act(`/creditnotes/${id}/refund`, v); toast('Refund recorded'); setModal(null) }} />
     </Modal>}
     {modal === 'email' && <Modal title="Send email" onClose={() => setModal(null)}>
-      <Form submit={data.mail ? 'Send' : 'Open in mail app'} value={{ subject: `${META[type].one} ${doc.number || ''} from ${data.org.name}`, message }} fields={[['subject', 'Subject'], ['message', 'Message', 'area']]}
+      {data.mail && <p>{doc.number || doc.name} details, amount{['invoices', 'quotes'].includes(type) ? ', Download PDF button' : ''} and company contact are added to the email automatically.</p>}
+      <Form submit={data.mail ? 'Send' : 'Open in mail app'} value={{ subject: `${META[type].one} ${doc.number || ''} from ${data.org.name}`, message: data.mail ? '' : message }} fields={[['subject', 'Subject'], ['message', data.mail ? 'Personal message (optional)' : 'Message', 'area']]}
         onSubmit={async v => {
-          if (data.mail) { await api('/email', 'POST', { customerId: doc.customerId, ...v }); toast('Email sent') }
+          if (data.mail) { await act('/email', { ...v, type, id, origin: location.origin }); toast('Email sent') }
           else location.href = `mailto:${customer?.email || ''}?subject=${encodeURIComponent(v.subject)}&body=${encodeURIComponent(v.message)}`
           setModal(null)
         }} />

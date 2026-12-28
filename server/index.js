@@ -7,6 +7,7 @@ import { TYPES, DOCS, Bad, view, save, applyCredit, runRecurring } from './logic
 import { createCaptcha, verifyCaptcha } from './captcha.js'
 import { setAdmin } from './admin.js'
 import { mailReady, sendMail } from './mail.js'
+import { documentMail } from './template.js'
 import { schedule, unschedule, runScheduled } from './schedule.js'
 import { today } from '../shared/calc.js'
 
@@ -135,10 +136,22 @@ api.post('/creditnotes/:id/refund', (req, res) => {
 })
 api.post('/email', async (req, res) => {
   if (!mailReady()) throw new Bad('Email is not configured. Add SMTP settings in .env (see README).')
-  const { customerId, subject, message } = req.body
-  const c = get(req.org, 'customers', customerId)
+  const { customerId, subject, message, type, id, origin } = req.body
+  const rec = DOCS.includes(type) ? get(req.org, type, id) : null
+  if (type && !rec) throw new Bad('Record not found', 404)
+  if (rec?.status === 'void') throw new Bad('A void document cannot be emailed')
+  const c = get(req.org, 'customers', rec ? rec.customerId : customerId)
   if (!c?.email) throw new Bad('This customer has no email address')
-  await sendMail(getOrg(req.org), c.email, String(subject), String(message))
+  const org = getOrg(req.org)
+  if (!rec) await sendMail(org, c.email, String(subject), String(message))
+  else {
+    const base = (process.env.APP_URL || (/^https?:\/\/[^\s/]+$/.test(origin || '') ? origin : '')).replace(/\/$/, '')
+    const [doc] = view(req.org, type, [rec])
+    await sendMail(org, c.email, String(subject), documentMail({ org, customer: c, type, doc, note: String(message || ''), base }))
+    // Customer links work only for sent documents, so a draft becomes "sent" once the mail has gone.
+    const now = get(req.org, type, id)
+    if (['invoices', 'quotes', 'creditnotes'].includes(type) && now?.status === 'draft') update(req.org, type, id, { ...now, status: type === 'creditnotes' ? 'open' : 'sent', sendAt: '', sendError: '', retryAt: '' })
+  }
   res.json({ ok: true })
 })
 

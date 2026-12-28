@@ -10,8 +10,24 @@ function useLoad(path) {
   return { ...s, load }
 }
 
+// Email "Download PDF" links end in download=1: open the print dialog (Save as PDF) once the page has rendered.
+function useAutoPrint(ready, title) {
+  useEffect(() => {
+    if (!ready || new URLSearchParams(location.search).get('download') !== '1') return
+    const old = document.title
+    const t = setTimeout(async () => {
+      await Promise.all([...document.images].map(i => i.decode().catch(() => {})))
+      document.title = title
+      window.print()
+      document.title = old
+    }, 600)
+    return () => clearTimeout(t)
+  }, [ready])
+}
+
 export function Share() {
   const { token } = useParams(), { data, error } = useLoad('/share/' + token)
+  useAutoPrint(!!data, data?.doc.number)
   if (!data) return <div className="public"><div className="empty">{error || 'Loading…'}</div></div>
   return <div className="public">
     <div className="actions noprint">
@@ -25,6 +41,11 @@ export function Share() {
 export function Portal() {
   const { token } = useParams(), { data, error, load } = useLoad('/portal/' + token)
   const [tab, setTab] = useState('Invoices'), [view, setView] = useState(null), [msg, setMsg] = useState(''), [review, setReview] = useState({ rating: 5, text: '' })
+  useEffect(() => {
+    const q = data?.quotes.find(r => r.id === new URLSearchParams(location.search).get('quote'))
+    if (q) { setTab('Quotes'); setView(['quotes', q]) }
+  }, [!!data])
+  useAutoPrint(!!view, view?.[1].number)
   if (!data) return <div className="public"><div className="empty">{error || 'Loading…'}</div></div>
   const { org, customer } = data
   const answer = async (id, status) => { try { await api(`/portal/${token}/quote/${id}`, 'POST', { status }); await load() } catch (e) { setMsg(e.message) } }

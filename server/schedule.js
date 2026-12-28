@@ -1,5 +1,6 @@
 import { db, list, get, update, getOrg } from './db.js'
 import { mailReady, sendMail } from './mail.js'
+import { documentMail } from './template.js'
 import { Bad, view } from './logic.js'
 import { addDays } from '../shared/calc.js'
 
@@ -45,8 +46,7 @@ export async function runScheduled() {
             if (!c?.email) throw new Error('Customer has no email address')
             const [v] = view(orgId, 'invoices', [inv])
             const base = (process.env.APP_URL || inv.sendOrigin || '').replace(/\/$/, '')
-            const text = [`Hello ${c.name},`, inv.sendNote, `Invoice ${inv.number} for Rs. ${v.total.toFixed(2)} from ${org.name}.\nBalance Rs. ${v.balance.toFixed(2)} is due on ${inv.dueDate}.`, base && `View and download: ${base}/share/${inv.shareToken}`, 'Thank you.'].filter(Boolean).join('\n\n')
-            await sendMail(org, c.email, inv.sendSubject || `Invoice ${inv.number} from ${org.name}`, text)
+            await sendMail(org, c.email, inv.sendSubject || `Invoice ${inv.number} from ${org.name}`, documentMail({ org, customer: c, type: 'invoices', doc: v, note: inv.sendNote, base }))
             emailed = true
           }
           const now = get(orgId, 'invoices', id)
