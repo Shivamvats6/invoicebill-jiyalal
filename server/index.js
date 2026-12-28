@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { db, uid, hashPassword, checkPassword, list, get, update, remove, getOrg, saveOrg } from './db.js'
 import { TYPES, DOCS, Bad, view, save, applyCredit, runRecurring } from './logic.js'
 import { createCaptcha, verifyCaptcha } from './captcha.js'
-import { setAdmin } from './admin.js'
+import { setAdmin, mainOrg } from './admin.js'
 import { mailReady, sendMail } from './mail.js'
-import { documentMail } from './template.js'
+import { documentMail, logoFile } from './template.js'
 import { schedule, unschedule, runScheduled } from './schedule.js'
 import { today } from '../shared/calc.js'
 
@@ -41,6 +41,13 @@ api.post('/login', (req, res) => {
   attempts.delete(key)
   db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now())
   res.json({ token: session(u.id) })
+})
+
+// Company logo for emails (public).
+api.get('/logo', (req, res) => {
+  const id = mainOrg(), logo = id && logoFile(getOrg(id))
+  if (!logo) throw new Bad('No logo', 404)
+  res.set('Cache-Control', 'public, max-age=3600').type(logo.contentType).send(logo.content)
 })
 
 // ---- customer portal (public, token based) ----

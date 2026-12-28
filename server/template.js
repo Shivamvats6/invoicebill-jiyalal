@@ -8,8 +8,9 @@ const lines = s => esc(s).replace(/\r?\n/g, '<br>')
 const money = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const day = d => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''
 
-// Data-URL images are blocked by Gmail, so the logo travels as an inline (cid) attachment.
-function logoFile(org) {
+// Gmail blocks data-URL images and lists embedded ones as attachments, so the mail loads the logo from /api/logo.
+// The embedded (cid) copy is only used when there is no public address.
+export function logoFile(org) {
   const m = /^data:(image\/(png|jpe?g));base64,(.+)$/.exec(org.logo || '')
   if (m) return { filename: 'logo.' + m[2], content: Buffer.from(m[3], 'base64'), contentType: m[1], cid: 'logo' }
   const file = fileURLToPath(new URL('../client/public/logo.png', import.meta.url))
@@ -42,7 +43,8 @@ export function documentMail({ org, customer, type, doc, note, base }) {
   }[type] || `Please find below the details of your ${name.toLowerCase()} from ${org.name}.`
   const website = /^https?:\/\//i.test(org.website || '') ? org.website : org.website ? 'https://' + org.website : ''
   const site = website.replace(/^https?:\/\//i, '').replace(/\/$/, '')
-  const logo = logoFile(org)
+  const file = logoFile(org)
+  const logo = file && (base ? `${base}/api/logo` : 'cid:logo')
   const td = 'padding:10px 0;border-bottom:1px solid #eceef5;font-size:14px;'
   const button = (href, label, solid) => `<a href="${esc(href)}" style="display:inline-block;margin:0 6px 10px;padding:13px 26px;border-radius:8px;font-size:14px;font-weight:bold;text-decoration:none;border:2px solid ${color};${solid ? `background:${color};color:#ffffff` : `background:#ffffff;color:${color}`}">${label}</a>`
   const section = (title, body) => `<tr><td style="padding:0 32px 22px"><div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#8a90a6;margin-bottom:8px">${title}</div>${body}</td></tr>`
@@ -51,7 +53,7 @@ export function documentMail({ org, customer, type, doc, note, base }) {
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f3f4f9;font-family:Arial,Helvetica,sans-serif;color:#1f2337">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f9"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td align="center" style="padding:24px 32px 18px;border-top:6px solid ${color}">${logo ? '<img src="cid:logo" alt="" height="64" style="height:64px;max-width:220px"><br>' : ''}<div style="font-size:19px;font-weight:bold;margin-top:8px">${esc(org.name)}</div></td></tr>
+<tr><td align="center" style="padding:24px 32px 18px;border-top:6px solid ${color}">${logo ? `<img src="${esc(logo)}" alt="" height="64" style="height:64px;max-width:220px"><br>` : ''}<div style="font-size:19px;font-weight:bold;margin-top:8px">${esc(org.name)}</div></td></tr>
 <tr><td align="center" style="background:${color};color:#ffffff;padding:26px 32px">
 <div style="font-size:13px;opacity:.85">${name} ${esc(number)}</div><div style="font-size:32px;font-weight:bold;margin:6px 0">${money(amount)}</div>
 <div style="font-size:13px;opacity:.85">${amountLabel}${invoice && doc.balance > 0 && doc.dueDate ? ' · due on ' + day(doc.dueDate) : ''}</div></td></tr>
@@ -68,5 +70,5 @@ ${website ? `<a href="${esc(website)}" style="display:inline-block;margin-bottom
 
   const text = [`Dear ${customer.name},`, intro, note?.trim(), rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n${amountLabel}: ${money(amount)}`,
     pdf && `Download PDF: ${pdf}\nView online: ${view}`, website && `Website: ${website}`, `Regards,\n${org.name}${org.phone ? '\n' + org.phone : ''}`].filter(Boolean).join('\n\n')
-  return { html, text, attachments: logo ? [logo] : [] }
+  return { html, text, attachments: file && !base ? [file] : [] }
 }

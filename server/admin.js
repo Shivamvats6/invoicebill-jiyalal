@@ -7,7 +7,7 @@ const COMPANY = {
 }
 
 // The portal serves one company: reuse the organisation that already holds the most data.
-const mainOrg = () => db.prepare('SELECT o.id FROM orgs o LEFT JOIN records r ON r.org=o.id GROUP BY o.id ORDER BY COUNT(r.id) DESC LIMIT 1').get()?.id
+export const mainOrg = () => db.prepare('SELECT o.id FROM orgs o LEFT JOIN records r ON r.org=o.id GROUP BY o.id ORDER BY COUNT(r.id) DESC LIMIT 1').get()?.id
 
 export function setAdmin(email, password, { removeOthers = false } = {}) {
   email = String(email || '').trim().toLowerCase()
